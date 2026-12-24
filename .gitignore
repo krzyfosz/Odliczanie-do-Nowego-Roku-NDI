@@ -3,3 +3,4 @@
 *.res
 *.zip
 dziennik awarii.txt
+!pobierz/*.zip

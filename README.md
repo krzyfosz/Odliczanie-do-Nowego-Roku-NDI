@@ -20,7 +20,7 @@ Prosty program dla Windows, który pokazuje, ile zostało do Nowego Roku, i wysy
 
 Potrzebny jest 64-bitowy Windows 10 lub 11. Niczego nie trzeba instalować.
 
-1. Rozpakuj paczkę ZIP. `Odliczanie NDI.exe` i `Processing.NDI.Lib.x64.dll` trzymaj w jednym folderze.
+1. Pobierz [paczkę ZIP (wersja 2.2)](https://github.com/krzyfosz/Odliczanie-do-Nowego-Roku-NDI/raw/main/pobierz/Odliczanie-NDI.zip) i rozpakuj ją. `Odliczanie NDI.exe` i `Processing.NDI.Lib.x64.dll` trzymaj w jednym folderze.
 2. Uruchom program. Jest niepodpisany, więc Windows może zapytać o zgodę.
 3. W odbiorniku wybierz źródło NDI „NAZWA-KOMPUTERA (Odliczanie)”.
 
@@ -66,7 +66,7 @@ A simple Windows program that shows the time left until the New Year and sends t
 
 Requires 64-bit Windows 10 or 11. Nothing needs to be installed.
 
-1. Unpack the ZIP. Keep `Odliczanie NDI.exe` and `Processing.NDI.Lib.x64.dll` in the same folder.
+1. Download the [ZIP package (version 2.2)](https://github.com/krzyfosz/Odliczanie-do-Nowego-Roku-NDI/raw/main/pobierz/Odliczanie-NDI.zip) and unpack it. Keep `Odliczanie NDI.exe` and `Processing.NDI.Lib.x64.dll` in the same folder.
 2. Run the program. It is not signed, so Windows may ask for confirmation.
 3. In your receiver, pick the NDI source "COMPUTER-NAME (Countdown)".
 
