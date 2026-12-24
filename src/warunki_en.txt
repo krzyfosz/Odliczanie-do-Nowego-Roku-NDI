@@ -1,0 +1,21 @@
+TERMS OF USE
+
+1. The program is free. You may use it privately and at work, and pass it on unchanged together with these terms. Supporting the author is voluntary and gives no additional rights.
+
+2. The program contains the NDI® library by Vizrt NDI AB and its licensors. Copyright © 2023-2026 Vizrt NDI AB. All rights reserved. You may not:
+- modify the NDI SDK, NDI products or any part of them,
+- reverse engineer, decompile or disassemble them, including their network protocols,
+- work around their technical limitations,
+- remove or alter copyright, trademark or other proprietary notices.
+
+3. Vizrt NDI AB and its licensors give no warranties, express or implied, and are not liable for any damages related to the program, to the fullest extent permitted by law.
+
+4. The author provides the program "as is", without warranty, and is not liable for damages arising from its use, to the extent permitted by law. Run a test on the target equipment before your event.
+
+5. Comply with export control and sanctions law, including that of the United States. The program may not be passed to prohibited countries, organisations or individuals.
+
+6. Anyone who builds their own product on this program must meet the NDI SDK licence terms, stay compatible with NDI, and include points 2, 3, 5 and 6 in their own terms.
+
+7. The program is not a product of Vizrt NDI AB and is not sponsored, tested or endorsed by that company.
+
+By using the program you accept these terms.
