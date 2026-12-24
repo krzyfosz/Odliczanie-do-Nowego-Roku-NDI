@@ -1,6 +1,6 @@
 WARUNKI KORZYSTANIA
 
-1. Program jest darmowy. Możesz go używać prywatnie i w pracy oraz przekazywać dalej w niezmienionej postaci, razem z tymi warunkami. Wsparcie autora jest dobrowolne i nie daje dodatkowych praw.
+1. Program jest darmowy. Możesz go używać prywatnie i w pracy oraz przekazywać dalej w niezmienionej postaci, razem z tymi warunkami. Wsparcie autora jest dobrowolne i nie daje dodatkowych praw. Kod źródłowy programu jest dostępny osobno na licencji MIT. Nie obejmuje ona biblioteki NDI, jej logo ani znaku buycoffee.to.
 
 2. Program zawiera bibliotekę NDI® firmy Vizrt NDI AB i jej licencjodawców. Copyright © 2023-2026 Vizrt NDI AB. Wszelkie prawa zastrzeżone. Nie wolno:
 - zmieniać NDI SDK, produktów NDI ani żadnej ich części,
