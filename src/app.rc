@@ -1,0 +1,22 @@
+#include <windows.h>
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+102 RCDATA "kawa.png"
+106 RCDATA "ndi_nano.png"
+107 RCDATA "ndi_logo.png"
+103 RCDATA "warunki_pl.txt"
+104 RCDATA "warunki_en.txt"
+105 RCDATA "licencje_ndi.txt"
+101 RCDATA "Processing.NDI.Lib.x64.dll"
+1 VERSIONINFO
+FILEVERSION 2,2,0,0
+PRODUCTVERSION 2,2,0,0
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "041504B0" BEGIN
+  VALUE "FileDescription", "Odliczanie do Nowego Roku - NDI"
+  VALUE "LegalCopyright", "NDI is a registered trademark of Vizrt NDI AB. NDI library: Copyright (C) 2023-2026 Vizrt NDI AB."
+  VALUE "ProductName", "Odliczanie NDI"
+  VALUE "FileVersion", "2.2.0.0"
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x415, 1200 END
+END
