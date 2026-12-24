@@ -27,7 +27,7 @@ using std::wstring;
 static std::atomic<bool> g_en{false};                       // jezyk: false = polski, true = English
 static const wchar_t* TR(const wchar_t* pl, const wchar_t* en) { return g_en ? en : pl; }
 static const wchar_t *TITLE_PL = L"DO NOWEGO ROKU", *TITLE_EN = L"NEW YEAR COUNTDOWN", *WISH_PL = L"SZCZĘŚLIWEGO NOWEGO ROKU!", *WISH_EN = L"HAPPY NEW YEAR!";
-static const wchar_t *APP_VER = L"2.2", *NDI_URL = L"https://ndi.video/";
+static const wchar_t *APP_VER = L"2.3", *NDI_URL = L"https://ndi.video/";
 static const wchar_t* COFFEE_URL = L"https://buycoffee.to/programiki";
 // ---------------------------------------------------------------- ustawienia
 struct Config {
@@ -374,19 +374,12 @@ static bool bindNDI(HMODULE m) {
     GP(p_init, "NDIlib_initialize"); GP(p_create, "NDIlib_send_create"); GP(p_destroy, "NDIlib_send_destroy");
     GP(p_send, "NDIlib_send_send_video_v2"); GP(p_conn, "NDIlib_send_get_no_connections");
     return p_init(); }
-static bool loadNDI() {
-    { wstring p = exeDir() + L"\\Processing.NDI.Lib.x64.dll";      // zwykla droga: biblioteka lezy obok programu i nic nie trzeba wypakowywac
-      if (GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES) if (HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH)) if (bindNDI(m)) return true; }
-    HRSRC r = FindResourceW(0, MAKEINTRESOURCEW(101), RT_RCDATA); if (!r) return false;
-    DWORD n = SizeofResource(0, r); const char* d = (const char*)LockResource(LoadResource(0, r));
-    wstring p = g_dir + L"\\Processing.NDI.Lib.x64.dll"; bool ok = false;
-    HANDLE f = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0);
-    if (f != INVALID_HANDLE_VALUE) { if (GetFileSize(f, 0) == n) { std::vector<char> b(n); DWORD got = 0; ok = ReadFile(f, b.data(), n, &got, 0) && got == n && !memcmp(b.data(), d, n); } CloseHandle(f); }
-    if (!ok) { f = CreateFileW(p.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (f == INVALID_HANDLE_VALUE) return false;
-        DWORD w = 0; ok = WriteFile(f, d, n, &w, 0) && w == n; CloseHandle(f); if (!ok) return false; }
-    HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH); if (!m) return false;
-    return bindNDI(m);
-}
+static std::atomic<bool> g_noDll{false}; static wstring g_ndiVer;      // g_ndiVer: chronione g_cs
+static bool loadNDI() {                                 // biblioteka lezy obok programu; nowa wersje NDI wgrywa sie przez podmiane pliku
+    wstring p = exeDir() + L"\\Processing.NDI.Lib.x64.dll"; if (GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES) { g_noDll = true; return false; }
+    HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH); if (!m || !bindNDI(m)) return false;
+    if (auto f = (decltype(&NDIlib_version))(void*)GetProcAddress(m, "NDIlib_version")) if (const char* v = f()) { std::string t = v; size_t k = t.find_last_of(' '); if (k != std::string::npos) t = t.substr(k + 1); EnterCriticalSection(&g_cs); g_ndiVer.assign(t.begin(), t.end()); LeaveCriticalSection(&g_cs); }
+    return true; }
 static std::string utf8(const wstring& s) { char b[2048]; int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), -1, b, sizeof b, 0, 0); return n ? b : "Odliczanie"; }
 
 static DWORD WINAPI renderThread(void*) {
@@ -674,7 +667,7 @@ static void status() {
       if (g_clock != q) { g_clock = q; RECT r = { S(CX + 110), S(479), S(CX + CW), S(501) }; InvalidateRect(g_wnd, &r, FALSE); } }
     journalBeat(false); fillYears(); syncStatus(); NdiView v; wchar_t b[256]; bool test = g_testStart != 0; static int prim = -1; if (test) g_testDone = true;
     { int p = g_testDone || g_sv.st == 2; if (p != prim) { prim = p; InvalidateRect(GetDlgItem(g_wnd, ID_TEST), 0, FALSE); } }
-    if (g_state == 2) { v.st = 2; v.a = TR(L"NDI nie działa", L"NDI is not running"); v.b = TR(L"Nie udało się uruchomić NDI, nic nie jest wysyłane", L"Could not start NDI, nothing is being sent"); }
+    if (g_state == 2) { v.st = 2; v.a = TR(L"NDI nie działa", L"NDI is not running"); v.b = g_noDll ? TR(L"Brakuje pliku Processing.NDI.Lib.x64.dll obok programu", L"Processing.NDI.Lib.x64.dll is missing next to the program") : TR(L"Nie udało się uruchomić NDI, nic nie jest wysyłane", L"Could not start NDI, nothing is being sent"); }
     else if (g_state == 0) { v.st = 1; v.a = TR(L"Uruchamianie…", L"Starting…"); }
     else {
         static wchar_t pc[64] = L""; if (!pc[0]) { DWORD k = 64; if (!GetComputerNameW(pc, &k)) wcscpy(pc, L"PC"); }
@@ -782,7 +775,8 @@ static LRESULT CALLBACK aboutProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         HFONT big = CreateFontW(-S(20), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
         auto line = [&](HFONT f, COLORREF k, const wstring& s, int x, int y, int H) { RECT r = { S(x), S(y), S(y < 80 ? AW - 136 : AW - 16), S(y + H) }; put(b.dc, f, k, s, r); };
         line(big, t.fg, TR(L"Odliczanie do Nowego Roku", L"New Year Countdown"), 92, 18, 30); DeleteObject(big);
-        line(g_font, t.muted, wstring(TR(L"Wersja ", L"Version ")) + APP_VER + TR(L"  ·  autor: programiki", L"  ·  by programiki"), 92, 50, 20);
+        EnterCriticalSection(&g_cs); wstring nv = g_ndiVer; LeaveCriticalSection(&g_cs);
+        line(g_font, t.muted, wstring(TR(L"Wersja ", L"Version ")) + APP_VER + (nv.empty() ? L"" : L"  ·  NDI " + nv) + TR(L"  ·  autor: programiki", L"  ·  by programiki"), 92, 50, 20);
         line(g_font, t.fg, TR(L"Pokazuje, ile zostało do Nowego Roku, i wysyła ten obraz przez NDI®.", L"Shows the time left until the New Year and sends the picture over NDI®."), 20, 92, 20);
         line(g_font, t.fg, TR(L"Darmowy. Czas bierze z internetu, a o północy pokazuje życzenia.", L"Free. Takes the time from the internet and shows a greeting at midnight."), 20, 112, 20);
         line(g_small, t.muted, L"NDI® is a registered trademark of Vizrt NDI AB.  ·  ndi.video", 20, 142, 18);
@@ -801,7 +795,7 @@ static void showAbout() {
 static void rebuild() {                               // okno budowane od nowa (jezyk, motyw)
     if (g_about) DestroyWindow(g_about);
     g_init = true; if (g_tip) { DestroyWindow(g_tip); g_tip = nullptr; } while (HWND c = GetWindow(g_wnd, GW_CHILD)) DestroyWindow(c);
-    g_yearsShown = 0; g_oldBtn = L""; g_nv = NdiView(); g_sv = SyncView(); g_sv.st = 1; SetWindowTextW(g_wnd, TR(L"Odliczanie do Nowego Roku – NDI®", L"New Year Countdown – NDI®"));
+    g_yearsShown = 0; g_oldBtn = L""; g_nv = NdiView(); g_sv = SyncView(); g_sv.st = 1; SetWindowTextW(g_wnd, TR(L"Odliczanie do Nowego Roku", L"New Year Countdown"));
     build(); status(); g_init = false; RedrawWindow(g_wnd, 0, 0, RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 static void switchLang(bool en) {
@@ -826,7 +820,7 @@ static bool overLogo(HWND h, POINT p, double& fx, double& fy) {      // punkt w 
     float s = std::min((float)PW / g_cfg.w, (float)PH / g_cfg.h), w = g_cfg.w * s, H = g_cfg.h * s; fx = (p.x / g_s - 16 - (PW - w) / 2) / w; fy = (p.y / g_s - 16 - (PH - H) / 2) / H;
     EnterCriticalSection(&g_cs); float r[4]; memcpy(r, g_logoRc, sizeof r); LeaveCriticalSection(&g_cs); return r[2] > 0 && fx >= r[0] && fx <= r[0] + r[2] && fy >= r[1] && fy <= r[1] + r[3]; }
 static bool confirmClose(HWND h) {
-    const wchar_t *cap = TR(L"Odliczanie NDI", L"New Year Countdown NDI"), *q = TR(L"Odliczanie jest teraz odbierane", L"The countdown is being received right now"); wchar_t b[256];
+    const wchar_t *cap = TR(L"Odliczanie do Nowego Roku", L"New Year Countdown"), *q = TR(L"Odliczanie jest teraz odbierane", L"The countdown is being received right now"); wchar_t b[256];
     swprintf(b, 256, TR(L"Liczba odbiorników: %d. Po zamknięciu programu stracą obraz.", L"Receivers: %d. They will lose the picture when the program closes."), g_conns.load());
     if (HMODULE m = GetModuleHandleW(L"comctl32.dll")) if (auto f = (HRESULT(WINAPI*)(const TASKDIALOGCONFIG*, int*, int*, BOOL*))(void*)GetProcAddress(m, "TaskDialogIndirect")) {
         TASKDIALOG_BUTTON k[2] = { {101, TR(L"Nadawaj dalej", L"Keep sending")}, {102, TR(L"Zamknij program", L"Close the program")} }; TASKDIALOGCONFIG c = {}; c.cbSize = sizeof c; c.hwndParent = h; c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
@@ -908,7 +902,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, PWSTR cmd, int show) {
     g_font = CreateFontW(-S(13), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); g_small = CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); g_bold = CreateFontW(-S(14), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     WNDCLASSW wc = {}; wc.lpfnWndProc = proc; wc.hInstance = hi; wc.lpszClassName = L"OdliczanieNDI"; wc.hbrBackground = nullptr; wc.hCursor = LoadCursor(0, IDC_ARROW); wc.hIcon = LoadIconW(hi, MAKEINTRESOURCEW(1)); RegisterClassW(&wc);
     DWORD st = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r = { 0, 0, S(WW), S(WH) }; AdjustWindowRect(&r, st, FALSE);
-    g_wnd = CreateWindowExW(0, wc.lpszClassName, TR(L"Odliczanie do Nowego Roku – NDI®", L"New Year Countdown – NDI®"), st, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, 0, 0, hi, 0);
+    g_wnd = CreateWindowExW(0, wc.lpszClassName, TR(L"Odliczanie do Nowego Roku", L"New Year Countdown"), st, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, 0, 0, hi, 0);
     DragAcceptFiles(g_wnd, TRUE); applyTheme(); build(); status(); g_init = false; ShowWindow(g_wnd, show);
     if (wcsstr(cmd, L"/test")) toggleTest();
     HANDLE t = CreateThread(0, 0, renderThread, 0, 0, 0);

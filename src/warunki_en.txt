@@ -1,6 +1,6 @@
 TERMS OF USE
 
-1. The program is free. You may use it privately and at work, and pass it on unchanged together with these terms. Supporting the author is voluntary and gives no additional rights.
+1. The program is free. You may use it privately and at work, and pass it on unchanged together with these terms. Supporting the author is voluntary and gives no additional rights. The source code of the program is available separately under the MIT licence, which does not cover the NDI library, its logo or the buycoffee.to mark.
 
 2. The program contains the NDI® library by Vizrt NDI AB and its licensors. Copyright © 2023-2026 Vizrt NDI AB. All rights reserved. You may not:
 - modify the NDI SDK, NDI products or any part of them,
