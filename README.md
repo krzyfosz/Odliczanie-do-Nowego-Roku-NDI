@@ -20,13 +20,13 @@ Prosty program dla Windows, który pokazuje, ile zostało do Nowego Roku, i wysy
 
 Potrzebny jest 64-bitowy Windows 10 lub 11. Niczego nie trzeba instalować.
 
-1. Pobierz [paczkę ZIP (wersja 2.4)](pobierz/Odliczanie-do-Nowego-Roku.zip) i rozpakuj ją. `Odliczanie do Nowego Roku.exe` i `Processing.NDI.Lib.x64.dll` trzymaj w jednym folderze.
+1. Pobierz [paczkę ZIP (wersja 2.5)](pobierz/Odliczanie-do-Nowego-Roku.zip) i rozpakuj ją. Program to jeden plik `Odliczanie do Nowego Roku.exe`, biblioteka NDI jest w środku.
 2. Uruchom program. Jest niepodpisany, więc Windows może zapytać o zgodę.
 3. W odbiorniku wybierz źródło NDI „NAZWA-KOMPUTERA (Odliczanie)”.
 
 `{rok}` w napisie lub życzeniach zamienia się na wybrany rok.
 
-Ustawienia są w `%LOCALAPPDATA%\OdliczanieNDI`. Jeśli program nagle się zamknie, przy następnym uruchomieniu zapisze obok siebie plik `dziennik awarii.txt`.
+Ustawienia są w `%LOCALAPPDATA%\OdliczanieNDI`. Przy pierwszym uruchomieniu program zapisuje tam też bibliotekę NDI. Jeśli program nagle się zamknie, przy następnym uruchomieniu zapisze obok siebie plik `dziennik awarii.txt`.
 
 ## Budowanie
 
@@ -37,7 +37,7 @@ sudo apt install g++-mingw-w64-x86-64
 sh src/build.sh
 ```
 
-Obok zbudowanego programu połóż `Processing.NDI.Lib.x64.dll` z NDI SDK, które można pobrać z [ndi.video](https://ndi.video/). Tak samo wgrywa się nowszą wersję NDI: wystarczy podmienić ten plik. Numer widać w oknie „O programie”.
+Przed budowaniem połóż w `src` plik `Processing.NDI.Lib.x64.dll` z NDI SDK, które można pobrać z [ndi.video](https://ndi.video/), a zostanie zaszyty w exe. Bez niego program szuka biblioteki obok siebie. Plik położony obok programu ma zawsze pierwszeństwo, więc tak wgrywa się nowszą wersję NDI. Numer widać w oknie „O programie”.
 
 ## Licencja
 
@@ -69,13 +69,13 @@ A simple Windows program that shows the time left until the New Year and sends t
 
 Requires 64-bit Windows 10 or 11. Nothing needs to be installed.
 
-1. Download the [ZIP package (version 2.4)](pobierz/Odliczanie-do-Nowego-Roku.zip) and unpack it. Keep `Odliczanie do Nowego Roku.exe` and `Processing.NDI.Lib.x64.dll` in the same folder.
+1. Download the [ZIP package (version 2.5)](pobierz/Odliczanie-do-Nowego-Roku.zip) and unpack it. The program is a single file, `Odliczanie do Nowego Roku.exe`, with the NDI library inside.
 2. Run the program. It is not signed, so Windows may ask for confirmation.
 3. In your receiver, pick the NDI source "COMPUTER-NAME (Countdown)".
 
 `{rok}` in the text or greeting is replaced with the selected year.
 
-Settings are stored in `%LOCALAPPDATA%\OdliczanieNDI`. If the program closes unexpectedly, the next start writes `dziennik awarii.txt` (a crash log) next to it.
+Settings are stored in `%LOCALAPPDATA%\OdliczanieNDI`. On first start the program also saves the NDI library there. If the program closes unexpectedly, the next start writes `dziennik awarii.txt` (a crash log) next to it.
 
 ## Building
 
@@ -86,7 +86,7 @@ sudo apt install g++-mingw-w64-x86-64
 sh src/build.sh
 ```
 
-Put `Processing.NDI.Lib.x64.dll` from the NDI SDK, available at [ndi.video](https://ndi.video/), next to the built program. A newer NDI version is installed the same way: just replace that file. The About window shows its number.
+Before building, put `Processing.NDI.Lib.x64.dll` from the NDI SDK, available at [ndi.video](https://ndi.video/), in `src` and it will be embedded in the exe. Without it the program looks for the library next to itself. A file placed next to the program is always used first, which is how you install a newer NDI version. The About window shows its number.
 
 ## Licence
 
