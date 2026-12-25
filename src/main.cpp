@@ -27,7 +27,7 @@ using std::wstring;
 static std::atomic<bool> g_en{false};                       // jezyk: false = polski, true = English
 static const wchar_t* TR(const wchar_t* pl, const wchar_t* en) { return g_en ? en : pl; }
 static const wchar_t *TITLE_PL = L"DO NOWEGO ROKU", *TITLE_EN = L"NEW YEAR COUNTDOWN", *WISH_PL = L"SZCZĘŚLIWEGO NOWEGO ROKU!", *WISH_EN = L"HAPPY NEW YEAR!";
-static const wchar_t *APP_VER = L"2.3", *NDI_URL = L"https://ndi.video/";
+static const wchar_t *APP_VER = L"2.4", *NDI_URL = L"https://ndi.video/";
 static const wchar_t* COFFEE_URL = L"https://buycoffee.to/programiki";
 // ---------------------------------------------------------------- ustawienia
 struct Config {

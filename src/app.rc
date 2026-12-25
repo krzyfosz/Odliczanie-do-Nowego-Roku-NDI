@@ -8,14 +8,14 @@
 104 RCDATA "warunki_en.txt"
 105 RCDATA "licencje_ndi.txt"
 1 VERSIONINFO
-FILEVERSION 2,3,0,0
-PRODUCTVERSION 2,3,0,0
+FILEVERSION 2,4,0,0
+PRODUCTVERSION 2,4,0,0
 BEGIN
  BLOCK "StringFileInfo" BEGIN BLOCK "041504B0" BEGIN
   VALUE "FileDescription", "Odliczanie do Nowego Roku"
   VALUE "LegalCopyright", "NDI is a registered trademark of Vizrt NDI AB. NDI library: Copyright (C) 2023-2026 Vizrt NDI AB."
   VALUE "ProductName", "Odliczanie do Nowego Roku"
-  VALUE "FileVersion", "2.3.0.0"
+  VALUE "FileVersion", "2.4.0.0"
  END END
  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x415, 1200 END
 END
