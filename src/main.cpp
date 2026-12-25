@@ -27,7 +27,7 @@ using std::wstring;
 static std::atomic<bool> g_en{false};                       // jezyk: false = polski, true = English
 static const wchar_t* TR(const wchar_t* pl, const wchar_t* en) { return g_en ? en : pl; }
 static const wchar_t *TITLE_PL = L"DO NOWEGO ROKU", *TITLE_EN = L"NEW YEAR COUNTDOWN", *WISH_PL = L"SZCZĘŚLIWEGO NOWEGO ROKU!", *WISH_EN = L"HAPPY NEW YEAR!";
-static const wchar_t *APP_VER = L"2.3", *NDI_URL = L"https://ndi.video/";
+static const wchar_t *APP_VER = L"2.5", *NDI_URL = L"https://ndi.video/";
 static const wchar_t* COFFEE_URL = L"https://buycoffee.to/programiki";
 // ---------------------------------------------------------------- ustawienia
 struct Config {
@@ -375,9 +375,30 @@ static bool bindNDI(HMODULE m) {
     GP(p_send, "NDIlib_send_send_video_v2"); GP(p_conn, "NDIlib_send_get_no_connections");
     return p_init(); }
 static std::atomic<bool> g_noDll{false}; static wstring g_ndiVer;      // g_ndiVer: chronione g_cs
-static bool loadNDI() {                                 // biblioteka lezy obok programu; nowa wersje NDI wgrywa sie przez podmiane pliku
-    wstring p = exeDir() + L"\\Processing.NDI.Lib.x64.dll"; if (GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES) { g_noDll = true; return false; }
-    HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH); if (!m || !bindNDI(m)) return false;
+static bool sameFile(HANDLE f, const BYTE* d, DWORD n) {
+    LARGE_INTEGER z; if (!GetFileSizeEx(f, &z) || z.QuadPart != (LONGLONG)n) return false;
+    std::vector<BYTE> b(1 << 20); DWORD at = 0, k;
+    while (at < n) { if (!ReadFile(f, b.data(), (DWORD)b.size(), &k, 0) || !k || k > n - at || memcmp(b.data(), d + at, k)) return false; at += k; }
+    return true; }
+// Biblioteka zaszyta w exe (zasob 108): Windows wczytuje DLL tylko z dysku, wiec raz zapisujemy ja w folderze ustawien,
+// a przy kolejnych startach tylko porownujemy z oryginalem. Folder zalezy od zawartosci, wiec rozne wersje sobie nie przeszkadzaja.
+static HMODULE embeddedNDI() {
+    HRSRC r = FindResourceW(0, MAKEINTRESOURCEW(108), RT_RCDATA); if (!r) return 0;
+    DWORD n = SizeofResource(0, r); const BYTE* d = (const BYTE*)LockResource(LoadResource(0, r)); if (!d || !n || g_dir.empty()) return 0;
+    UINT32 h = 2166136261u; for (DWORD i = 0; i < n; i++) h = (h ^ d[i]) * 16777619u;
+    wchar_t hx[16]; swprintf(hx, 16, L"%08x", h); wstring dir = g_dir + L"\\ndi-" + hx, p = dir + L"\\Processing.NDI.Lib.x64.dll"; CreateDirectoryW(dir.c_str(), 0);
+    for (int i = 0; i < 2; i++) {
+        HANDLE f = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0);     // bez zgody na zapis: nikt nie podmieni pliku miedzy sprawdzeniem a wczytaniem
+        if (f != INVALID_HANDLE_VALUE) { HMODULE m = sameFile(f, d, n) ? LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH) : 0; CloseHandle(f); if (m) return m; }
+        if (i) break;
+        wstring t = p + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp"; f = CreateFileW(t.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (f == INVALID_HANDLE_VALUE) break;
+        DWORD k = 0; bool ok = WriteFile(f, d, n, &k, 0) && k == n && FlushFileBuffers(f); CloseHandle(f);
+        if (!ok || !MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(t.c_str()); }
+    return 0; }
+static bool loadNDI() {                                 // plik obok programu ma pierwszenstwo (tak wgrywa sie nowsza wersje NDI), potem biblioteka zaszyta w exe
+    wstring p = exeDir() + L"\\Processing.NDI.Lib.x64.dll"; bool file = GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES;
+    HMODULE m = file ? LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH) : 0;
+    if (!m || !bindNDI(m)) { m = embeddedNDI(); if (!m) { g_noDll = !file; return false; } if (!bindNDI(m)) return false; }
     if (auto f = (decltype(&NDIlib_version))(void*)GetProcAddress(m, "NDIlib_version")) if (const char* v = f()) { std::string t = v; size_t k = t.find_last_of(' '); if (k != std::string::npos) t = t.substr(k + 1); EnterCriticalSection(&g_cs); g_ndiVer.assign(t.begin(), t.end()); LeaveCriticalSection(&g_cs); }
     return true; }
 static std::string utf8(const wstring& s) { char b[2048]; int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), -1, b, sizeof b, 0, 0); return n ? b : "Odliczanie"; }
@@ -667,7 +688,7 @@ static void status() {
       if (g_clock != q) { g_clock = q; RECT r = { S(CX + 110), S(479), S(CX + CW), S(501) }; InvalidateRect(g_wnd, &r, FALSE); } }
     journalBeat(false); fillYears(); syncStatus(); NdiView v; wchar_t b[256]; bool test = g_testStart != 0; static int prim = -1; if (test) g_testDone = true;
     { int p = g_testDone || g_sv.st == 2; if (p != prim) { prim = p; InvalidateRect(GetDlgItem(g_wnd, ID_TEST), 0, FALSE); } }
-    if (g_state == 2) { v.st = 2; v.a = TR(L"NDI nie działa", L"NDI is not running"); v.b = g_noDll ? TR(L"Brakuje pliku Processing.NDI.Lib.x64.dll obok programu", L"Processing.NDI.Lib.x64.dll is missing next to the program") : TR(L"Nie udało się uruchomić NDI, nic nie jest wysyłane", L"Could not start NDI, nothing is being sent"); }
+    if (g_state == 2) { v.st = 2; v.a = TR(L"NDI nie działa", L"NDI is not running"); v.b = g_noDll ? TR(L"Połóż plik Processing.NDI.Lib.x64.dll obok programu", L"Put Processing.NDI.Lib.x64.dll next to the program") : TR(L"Nie udało się uruchomić NDI, nic nie jest wysyłane", L"Could not start NDI, nothing is being sent"); }
     else if (g_state == 0) { v.st = 1; v.a = TR(L"Uruchamianie…", L"Starting…"); }
     else {
         static wchar_t pc[64] = L""; if (!pc[0]) { DWORD k = 64; if (!GetComputerNameW(pc, &k)) wcscpy(pc, L"PC"); }
